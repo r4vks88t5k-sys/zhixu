@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>物理错题集 · 知序</title>
+  <link rel="stylesheet" href="mistakes.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="../supabase.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.4.11/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script defer src="mistakes.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="wrap site-nav" aria-label="知序导航">
+      <a class="brand" href="../index.html"><span aria-hidden="true">知</span> 知序</a>
+      <div class="nav-links">
+        <a href="index.html">数学知识树</a>
+        <a href="problems.html">数学题库</a>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="page-heading">
+      <h1>物理错题集</h1>
+      <p>录入做错的题，按声、光、力、热、电分类复练。</p>
+    </div>
+    <p id="connection" class="connection" role="status">正在检查登录状态……</p>
+    <p id="login" class="connection" hidden><a href="../editor.html">前往知序编辑器登录</a>，登录后返回本页。</p>
+    <div id="workspace" hidden>
+      <nav class="section-nav" aria-label="错题集功能">
+        <a href="#practice" id="practice-link" aria-current="page">分类训练</a>
+        <a href="#bank" id="bank-link">录入与题库</a>
+      </nav>
+      <section id="practice" aria-label="分类训练">
+        <div class="card">
+          <h2>选择练习范围</h2>
+          <div class="row filters">
+            <label>题目类型<select id="practice-category"></select></label>
+            <label>细分类型<select id="practice-subcategory" disabled></select></label>
+            <button id="draw" type="button" class="primary">开始抽题</button>
+          </div>
+          <p id="pool-size" class="muted" aria-live="polite"></p>
+        </div>
+        <p id="draw-status" role="status"></p>
+        <article id="question" class="card question" hidden aria-labelledby="question-title">
+          <div class="question-header">
+            <h2 id="question-title" tabindex="-1">练习题</h2>
+            <span id="question-topic" class="topic"></span>
+          </div>
+          <p id="question-source" class="muted"></p>
+          <div id="question-statement" class="rich"></div>
+          <div id="question-images" class="images"></div>
+          <details id="hint-panel" hidden>
+            <summary>查看提示</summary>
+            <div id="question-hint" class="rich"></div>
+          </details>
+          <form id="answer-form">
+            <label for="attempt">你的答案</label>
+            <textarea id="attempt" rows="2" maxlength="6000" required placeholder="按题目要求填写答案和单位"></textarea>
+            <div class="row actions">
+              <button id="submit-answer" type="submit" class="primary">提交答案</button>
+              <button id="reveal" type="button">直接查看答案</button>
+            </div>
+          </form>
+          <button id="retry" type="button" hidden>重试上次提交</button>
+          <p id="answer-status" role="status"></p>
+          <div id="result" class="result" hidden>
+            <h3 id="result-title" tabindex="-1">答案</h3>
+            <div id="result-answer" class="rich"></div>
+            <h3>解析</h3>
+            <div id="result-solution" class="rich"></div>
+          </div>
+          <button id="next" type="button" hidden>抽下一题</button>
+        </article>
+      </section>
+      <section id="bank" aria-label="录入与题库" hidden>
+        <div class="card">
+          <h2 id="editor-title" tabindex="-1">录入错题</h2>
+          <form id="editor">
+            <div class="row">
+              <label>题目类型<select id="category" name="category" required></select></label>
+              <label>细分类型（选填）<input name="subcategory" maxlength="60" list="subcategory-options" placeholder="例如：热量计算"></label>
+              <datalist id="subcategory-options"></datalist>
+              <label>题源<input name="source" maxlength="300" required placeholder="例如：期中卷第 18 题"></label>
+            </div>
+            <label>题面<textarea name="statement" rows="4" maxlength="20000" placeholder="可用 Markdown 或 LaTeX，也可只上传题图"></textarea></label>
+            <label>题图（选填）<input type="file" id="image-files" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
+            <p class="field-note">支持 PNG、JPEG、GIF、WebP，最多 6 张，合计最多 3 MiB。</p>
+            <div id="image-list" class="images"></div>
+            <label>提示（选填）<textarea name="hint" rows="2" maxlength="5000"></textarea></label>
+            <label>答案<textarea name="answer" rows="2" maxlength="3000" required placeholder="例如：4200 J"></textarea></label>
+            <label>其他可接受的写法（选填，每行一个）<textarea name="aliases" rows="2" maxlength="6000" placeholder="例如：4.2 kJ"></textarea></label>
+            <p class="field-note">自动判题会统一全半角与连续空白，区分大小写。等价单位、近似值或其他说法可在这里逐行填写。</p>
+            <label>解析<textarea name="solution" rows="5" maxlength="20000" required placeholder="写出主要步骤或易错点"></textarea></label>
+            <div class="row actions">
+              <button id="save" type="submit" class="primary">保存错题</button>
+              <button id="cancel-edit" type="button" hidden>取消编辑</button>
+            </div>
+            <p id="editor-status" role="status"></p>
+          </form>
+        </div>
+        <section class="card" aria-labelledby="bank-title">
+          <h2 id="bank-title">我的题库</h2>
+          <p id="bank-summary" class="muted" role="status"></p>
+          <ul id="question-list" class="question-list"></ul>
+          <div class="row actions">
+            <button id="bank-previous" type="button" hidden>上一页</button>
+            <button id="bank-next" type="button" hidden>下一页</button>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
