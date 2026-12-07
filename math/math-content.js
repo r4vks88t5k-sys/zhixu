@@ -43,7 +43,48 @@
     ] });
     return markdown;
   }
-
+  function recoverMath(content) {
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+  
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.parentElement?.closest(
+        'pre, code, kbd, samp, [data-zhixu-math], .katex'
+      )) {
+        nodes.push(node);
+      }
+    }
+  
+    const pattern = new RegExp(inlinePattern.source, 'g');
+  
+    for (const node of nodes) {
+      const fragment = document.createDocumentFragment();
+      let end = 0;
+  
+      for (const match of node.data.matchAll(pattern)) {
+        const raw = match[0];
+        const singleDollar = raw[0] === '$' && !raw.startsWith('$$');
+  
+        // 补扫单美元号时要求有 TeX 命令，保留 \$5 这类普通价格。
+        if (singleDollar && !/\\[A-Za-z]+/.test(raw)) continue;
+  
+        fragment.append(node.data.slice(end, match.index));
+  
+        const span = document.createElement('span');
+        span.dataset.zhixuMath =
+          raw.startsWith('$$') || raw.startsWith('\\[') ? 'display' : 'inline';
+        span.textContent = raw;
+        fragment.append(span);
+  
+        end = match.index + raw.length;
+      }
+  
+      if (end) {
+        fragment.append(node.data.slice(end));
+        node.replaceWith(fragment);
+      }
+    }
+  }
   function render(target, value, { summary = false, empty = '' } = {}) {
     const source = String(value ?? '');
     const canRenderMarkdown = Boolean(window.marked?.Marked && window.DOMPurify?.sanitize);
@@ -59,6 +100,7 @@
     const options = { USE_PROFILES: { html: true }, RETURN_DOM_FRAGMENT: true };
     if (summary) options.FORBID_TAGS = ['a', 'img', 'input', 'button', 'select', 'textarea', 'details', 'summary'];
     const content = window.DOMPurify.sanitize(parser().parse(source), options);
+    recoverMath(content);
     for (const formula of content.querySelectorAll('[data-zhixu-math]')) {
       if (!window.katex?.render) continue;
       // Preserve the complete TeX token until after Markdown parsing and HTML sanitization.
