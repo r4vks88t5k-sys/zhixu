@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>物理错题集 · 知序</title>
   <link rel="stylesheet" href="mistakes.css">
+  <link rel="stylesheet" href="math-content.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="../supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.4.11/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script defer src="math-content.js"></script>
   <script defer src="mistakes.js"></script>
 </head>
 <body>
@@ -81,28 +82,49 @@
       <section id="bank" aria-label="录入与题库" hidden>
         <div class="card">
           <h2 id="editor-title" tabindex="-1">录入错题</h2>
-          <form id="editor">
-            <div class="row">
-              <label>题目类型<select id="category" name="category" required></select></label>
-              <label>细分类型（选填）<input name="subcategory" maxlength="60" list="subcategory-options" placeholder="例如：热量计算"></label>
-              <datalist id="subcategory-options"></datalist>
-              <label>题源<input name="source" maxlength="300" required placeholder="例如：期中卷第 18 题"></label>
-            </div>
-            <label>题面<textarea name="statement" rows="4" maxlength="20000" placeholder="可用 Markdown 或 LaTeX，也可只上传题图"></textarea></label>
-            <label>题图（选填）<input type="file" id="image-files" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
-            <p class="field-note">支持 PNG、JPEG、GIF、WebP，最多 6 张，合计最多 3 MiB。</p>
-            <div id="image-list" class="images"></div>
-            <label>提示（选填）<textarea name="hint" rows="2" maxlength="5000"></textarea></label>
-            <label>答案<textarea name="answer" rows="2" maxlength="3000" required placeholder="例如：4200 J"></textarea></label>
-            <label>其他可接受的写法（选填，每行一个）<textarea name="aliases" rows="2" maxlength="6000" placeholder="例如：4.2 kJ"></textarea></label>
-            <p class="field-note">自动判题会统一全半角与连续空白，区分大小写。等价单位、近似值或其他说法可在这里逐行填写。</p>
-            <label>解析<textarea name="solution" rows="5" maxlength="20000" required placeholder="写出主要步骤或易错点"></textarea></label>
-            <div class="row actions">
-              <button id="save" type="submit" class="primary">保存错题</button>
-              <button id="cancel-edit" type="button" hidden>取消编辑</button>
-            </div>
-            <p id="editor-status" role="status"></p>
-          </form>
+          <div class="editor-layout">
+            <form id="editor">
+              <div class="row">
+                <label>题目类型<select id="category" name="category" required></select></label>
+                <label>细分类型（选填）<input name="subcategory" maxlength="60" list="subcategory-options" placeholder="例如：热量计算"></label>
+                <datalist id="subcategory-options"></datalist>
+                <label>题源<input name="source" maxlength="300" required placeholder="例如：期中卷第 18 题"></label>
+              </div>
+              <label>题面<textarea name="statement" rows="4" maxlength="20000" placeholder="可用 Markdown 或 LaTeX，也可只上传题图"></textarea></label>
+              <label>题图（选填）<input type="file" id="image-files" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
+              <p class="field-note">支持 PNG、JPEG、GIF、WebP，最多 6 张，合计最多 3 MiB。</p>
+              <div id="image-list" class="images"></div>
+              <label>提示（选填）<textarea name="hint" rows="2" maxlength="5000"></textarea></label>
+              <label>答案<textarea name="answer" rows="2" maxlength="3000" required placeholder="例如：4200 J"></textarea></label>
+              <label>其他可接受的写法（选填，每行一个）<textarea name="aliases" rows="2" maxlength="6000" placeholder="例如：4.2 kJ"></textarea></label>
+              <p class="field-note">自动判题会统一全半角与连续空白，区分大小写。等价单位、近似值或其他说法可在这里逐行填写。</p>
+              <label>解析<textarea name="solution" rows="5" maxlength="20000" required placeholder="写出主要步骤或易错点"></textarea></label>
+              <div class="row actions">
+                <button id="save" type="submit" class="primary">保存错题</button>
+                <button id="cancel-edit" type="button" hidden>取消编辑</button>
+              </div>
+              <p id="editor-status" role="status"></p>
+            </form>
+            <section class="editor-preview" aria-labelledby="preview-title">
+              <h3 id="preview-title">实时预览</h3>
+              <p id="preview-source" class="muted" hidden></p>
+              <h4>题面</h4>
+              <div id="preview-statement" class="rich"></div>
+              <div id="preview-images" class="images"></div>
+              <div id="preview-hint-block" hidden>
+                <h4>提示</h4>
+                <div id="preview-hint" class="rich"></div>
+              </div>
+              <div id="preview-answer-block" hidden>
+                <h4>答案</h4>
+                <div id="preview-answer" class="rich"></div>
+              </div>
+              <div id="preview-solution-block" hidden>
+                <h4>解析</h4>
+                <div id="preview-solution" class="rich"></div>
+              </div>
+            </section>
+          </div>
         </div>
         <section class="card" aria-labelledby="bank-title">
           <h2 id="bank-title">我的题库</h2>

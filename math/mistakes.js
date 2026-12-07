@@ -47,47 +47,6 @@
     notice(id, message + '（' + (error.message || String(error)) + '）', 'error');
   }
 
-  function configureMarkdown() {
-    if (!window.marked?.use) return;
-    const formula = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\$)[^\n$]+?\$/;
-    window.marked.use({ extensions: [{
-      name: 'physicsFormula',
-      level: 'inline',
-      start(source) { return source.search(formula); },
-      tokenizer(source) {
-        const match = formula.exec(source);
-        if (match?.index === 0) return { type: 'physicsFormula', raw: match[0] };
-      },
-      renderer(token) {
-        const text = token.raw.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-        return '<span>' + text + '</span>';
-      }
-    }] });
-  }
-
-  function showRich(id, value) {
-    const target = $(id);
-    const markdown = Boolean(window.marked?.parse && window.DOMPurify?.sanitize);
-    target.classList.toggle('rich-plain', !markdown);
-    if (markdown) {
-      const raw = window.marked.parse(value);
-      target.innerHTML = window.DOMPurify.sanitize(raw, { USE_PROFILES: { html: true } });
-    } else {
-      target.textContent = value;
-    }
-    if (window.renderMathInElement) {
-      window.renderMathInElement(target, {
-        delimiters: [
-          { left: '$$', right: '$$', display: true },
-          { left: '\\[', right: '\\]', display: true },
-          { left: '\\(', right: '\\)', display: false },
-          { left: '$', right: '$', display: false }
-        ],
-        throwOnError: false
-      });
-    }
-  }
-
   function makeImage(data, index) {
     const img = document.createElement('img');
     img.alt = '题图 ' + (index + 1);
@@ -166,11 +125,11 @@
     $('draw').textContent = '按当前分类抽题';
     $('question-topic').textContent = topicName(question);
     $('question-source').textContent = '题源：' + question.source;
-    showRich('question-statement', question.statement);
+    window.zhixuMathContent.render($('question-statement'), question.statement);
     $('question-images').replaceChildren(...question.images.filter((image) => imagePrefix.test(image)).map(makeImage));
     $('hint-panel').hidden = !question.hint;
     $('hint-panel').open = false;
-    showRich('question-hint', question.hint);
+    window.zhixuMathContent.render($('question-hint'), question.hint);
     $('result').hidden = true;
     $('result-answer').replaceChildren();
     $('result-solution').replaceChildren();
@@ -249,8 +208,8 @@
         } else {
           const correct = result.status === 'correct';
           notice('answer-status', correct ? '答对了。累计错次不变。' : '本轮累计错次 +1，答案和解析见下方。', correct ? 'success' : '');
-          showRich('result-answer', result.answer);
-          showRich('result-solution', result.solution);
+          window.zhixuMathContent.render($('result-answer'), result.answer);
+          window.zhixuMathContent.render($('result-solution'), result.solution);
           $('result').hidden = false;
         }
       }
@@ -272,7 +231,24 @@
     for (const button of $('question-list').querySelectorAll('button')) button.disabled = busy;
   }
 
+  function renderEditorPreview() {
+    const previewSource = $('preview-source');
+    const source = fields.source.value.trim();
+    previewSource.hidden = !source;
+    previewSource.textContent = source ? '题源：' + source : '';
+    window.zhixuMathContent.render($('preview-statement'), fields.statement.value, {
+      empty: editorImages.length ? '' : '输入题面或上传题图后即可预览。'
+    });
+    for (const name of ['hint', 'answer', 'solution']) {
+      const value = fields.namedItem(name).value;
+      $('preview-' + name + '-block').hidden = !value.trim();
+      window.zhixuMathContent.render($('preview-' + name), value);
+    }
+  }
+
   function renderEditorImages() {
+    $('preview-images').replaceChildren(...editorImages.map(makeImage));
+    renderEditorPreview();
     $('image-list').replaceChildren(...editorImages.map((data, index) => {
       const figure = document.createElement('figure');
       const button = document.createElement('button');
@@ -433,11 +409,10 @@
   function bankItem(question) {
     const item = document.createElement('li');
     const description = document.createElement('div');
-    const excerpt = document.createElement('p');
+    const excerpt = document.createElement('div');
     const meta = document.createElement('p');
     const edit = document.createElement('button');
-    const text = question.statement.replace(/\s+/g, ' ').trim();
-    excerpt.textContent = text.length > 96 ? text.slice(0, 96) + '…' : text || '图片题';
+    window.zhixuMathContent.render(excerpt, question.statement, { summary: true, empty: '图片题' });
     meta.className = 'muted';
     meta.textContent = topicName(question) + ' · ' + question.source + ' · 累计错次 ' + question.error_count;
     edit.type = 'button';
@@ -485,7 +460,6 @@
       return;
     }
 
-    configureMarkdown();
     category.replaceChildren(new Option('全部类型', ''), ...categories.map((name) => new Option(name, name)));
     fields.category.replaceChildren(new Option('请选择类型', ''), ...categories.map((name) => new Option(name, name)));
     category.addEventListener('change', () => updateSubcategories());
@@ -504,6 +478,13 @@
     $('bank-previous').addEventListener('click', () => void loadBank(bankPage - 1));
     $('bank-next').addEventListener('click', () => void loadBank(bankPage + 1));
     editor.addEventListener('submit', saveQuestion);
+    let previewFrame;
+    editor.addEventListener('input', (event) => {
+      if (!['statement', 'source', 'hint', 'answer', 'solution'].includes(event.target.name)) return;
+      cancelAnimationFrame(previewFrame);
+      previewFrame = requestAnimationFrame(renderEditorPreview);
+    });
+    renderEditorPreview();
     window.addEventListener('hashchange', showSection);
 
     $('connection').hidden = true;

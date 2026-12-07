@@ -1,0 +1,9 @@
+.math-content { min-width: 0; overflow-wrap: anywhere; }
+.math-content-plain { white-space: pre-wrap; }
+.math-content > :first-child { margin-top: 0; }
+.math-content > :last-child { margin-bottom: 0; }
+.math-content img { max-width: 100%; height: auto; }
+.math-content pre, .math-content .katex-display { overflow-x: auto; overflow-y: hidden; }
+.math-content-summary { max-block-size: 6.8em; overflow: hidden; }
+.math-content-summary p { margin: 0 0 .35em; }
+.math-content-summary .katex-display { margin: .35em 0; }

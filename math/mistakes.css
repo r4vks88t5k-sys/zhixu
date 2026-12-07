@@ -48,19 +48,19 @@ button:hover:not(:disabled) { background: var(--pale); }
 button.primary { background: var(--blue); color: white; border-color: var(--blue); font-weight: 650; }
 button.primary:hover:not(:disabled) { background: #1b478d; }
 button:disabled { opacity: .55; cursor: default; }
-#editor { display: grid; gap: 14px; }
+.editor-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+#editor { display: grid; gap: 14px; min-width: 0; }
+.editor-preview { align-self: start; min-width: 0; background: #f7faff; border: 1px solid var(--line); border-radius: 12px; padding: 15px; }
+.editor-preview h3 { margin-top: 0; }
+.editor-preview h4 { margin: 14px 0 4px; font-size: .9rem; }
+.editor-preview .muted { margin: 6px 0; overflow-wrap: anywhere; font-size: .9rem; }
 .field-note { margin: -8px 0 0; font-size: .86rem; }
 .filters + p { margin: 10px 0 0; font-size: .9rem; }
 .question-header { justify-content: space-between; }
 .question-header h2 { margin: 0; }
 .topic { color: #174581; background: var(--pale); padding: 4px 10px; border-radius: 20px; overflow-wrap: anywhere; }
 #question-source { margin: 8px 0 17px; font-size: .9rem; overflow-wrap: anywhere; }
-.rich { overflow-wrap: anywhere; }
-.rich-plain { white-space: pre-wrap; }
-.rich > :first-child { margin-top: 0; }
-.rich > :last-child { margin-bottom: 0; }
 .rich img, .images img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
-.rich pre, .katex-display { overflow-x: auto; }
 .images { display: grid; gap: 10px; margin: 14px 0; }
 .images:empty, [role=status]:empty { display: none; }
 #image-list { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin-block: 0; }
@@ -77,9 +77,13 @@ details .rich { margin-top: 8px; }
 #editor-status { margin: 0; }
 .question-list { margin: 0; padding: 0; list-style: none; }
 .question-list li { display: flex; gap: 15px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
+.question-list li > div { min-width: 0; }
 .question-list p { margin: 0; overflow-wrap: anywhere; }
 .question-list button { flex: none; }
 .question-list + .actions { margin-top: 12px; }
+@media (max-width: 760px) {
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 520px) {
   .nav-links { gap: 12px; }
   .filters button { width: 100%; }
